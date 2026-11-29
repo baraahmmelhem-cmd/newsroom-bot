@@ -1,10 +1,5 @@
 [
   {
-    "title": "💻 هيئة السلع الطازجة تسمح باستخدام بتكوين لاحتياطات التداول",
-    "event": "cftc-allows-crypto-reserves",
-    "ts": 1795478543335
-  },
-  {
     "title": "🇺🇸 واشنطن تدرج شركة \"ميغاسبيد\" في قائمة قيود التصدير",
     "event": "us-blacklists-megaspeed-export-controls",
     "ts": 1795482142909
@@ -651,5 +646,10 @@
     "title": "🇺🇸 ترامب يهدد باستخدام هيئة الأوراق المالية لفرض مصطلح الذكاء الخارق",
     "event": "trump-sec-super-intelligence-mandatory",
     "ts": 1795906923649
+  },
+  {
+    "title": "🇨🇳 ترامب يجدد فرض رسوم جمركية جديدة وسط تصاعد التوتر مع الصين",
+    "event": "trump-renewed-tariff-offensive-china",
+    "ts": 1795917794643
   }
 ]
