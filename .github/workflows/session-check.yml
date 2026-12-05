@@ -10,11 +10,11 @@ jobs:
         env:
           S: ${{ secrets.NEWSROOM_SESSION }}
         run: |
-          python3 - <<'EOF'
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
           import os, base64, json, re, datetime
           from urllib.parse import unquote
           s = unquote(os.environ.get('S', '').strip())
-          print('length', len(s), 'dots', s.count('.'), 'colons', s.count(':'), 'dashes', s.count('-'))
+          print('\n'); print('length', len(s), 'dots', s.count('.'), 'colons', s.count(':'), 'dashes', s.count('-'))
           keep = ('exp', 'iat', 'nbf', 'expires', 'expiresAt', 'exp_at', 'expiry', 'ts', 'created')
           for i, p in enumerate(re.split(r'[.:]', s)):
               try:
