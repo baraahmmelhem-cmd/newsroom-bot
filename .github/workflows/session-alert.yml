@@ -1,0 +1,112 @@
+name: Newsroom session alert
+# Owner 5 Dec 2026: private WhatsApp alerts to the owner (her own chat, NOT the group) about the newsroom login
+# cookie (NEWSROOM_SESSION). The cookie carries its own expiry time; the value itself is never printed.
+# Daily at 09:00 Amman (after the 06:00 UTC Hourly news run): the day before -> "بكرة بتنتهي", on the day -> "اليوم",
+# after it -> "انتهت" (daily until renewed). Manual run with status=true sends how much time is left right now.
+on:
+  workflow_run:
+    workflows: ["Hourly news"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      status:
+        description: "true = send the time left now"
+        required: false
+        default: "true"
+
+concurrency:
+  group: whatsapp-report
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      S: ${{ secrets.NEWSROOM_SESSION }}
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.status == 'true' && 'status' || 'daily' }}
+    defaults:
+      run:
+        working-directory: whatsapp-report
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Work out time left (cookie value never printed)
+        id: calc
+        run: |
+          python3 - <<'EOF'
+          import os, re, datetime
+          from urllib.parse import unquote
+          mode = os.environ.get('MODE', 'daily')
+          now = datetime.datetime.now(datetime.timezone.utc)
+          s = unquote(os.environ.get('S', '').strip())
+          exp = None
+          for m in re.findall(r'(?<!\d)1[7-9]\d{8}(?:\d{3})?(?!\d)', s):
+              t = datetime.datetime.fromtimestamp(int(m[:10]), datetime.timezone.utc)
+              if t > now - datetime.timedelta(days=400) and (exp is None or t > exp):
+                  exp = t
+          amman = datetime.timezone(datetime.timedelta(hours=3))
+          days = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
+          months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+          msg = ''
+          if exp is None:
+              print('no expiry time found in the cookie')
+              if mode == 'status':
+                  msg = 'تنبيه جلسة غرفة الأخبار\nما قدرت أقرأ تاريخ انتهاء جلسة موقع غرفة الأخبار من الكوكي الحالي.'
+          else:
+              e = exp.astimezone(amman)
+              n = now.astimezone(amman)
+              h = e.hour % 12 or 12
+              ampm = 'مساءً' if e.hour >= 12 else 'صباحاً'
+              when = f"{days[e.weekday()]} {e.day} {months[e.month - 1]} الساعة {h}:{e.minute:02d} {ampm} بتوقيت عمّان"
+              left = exp - now
+              dd = (e.date() - n.date()).days
+              print('expiry (UTC):', exp, '| days by date:', dd, '| hours left:', round(left.total_seconds() / 3600, 1))
+              if left.total_seconds() <= 0:
+                  msg = f"⚠️ جلسة موقع غرفة الأخبار انتهت ({when}).\nالأخبار ما رح تنزل على الموقع لحد ما حدا من الشغل يجدد الجلسة."
+              elif mode == 'status':
+                  d = left.days
+                  hrs = left.seconds // 3600
+                  msg = f"🔔 تنبيه جلسة غرفة الأخبار\nجلسة موقع غرفة الأخبار (mr-amwal) بتنتهي يوم {when}.\nضايل: {d} يوم و {hrs} ساعة.\nقبلها بيوم رح يوصلك تذكير هون على الخاص."
+              elif dd == 1:
+                  msg = f"⚠️ تذكير: بكرة بتنتهي جلسة موقع غرفة الأخبار ({when}).\nبعدها ما رح توصل أخبار على الموقع. رجاءً حدا من الشغل يجدد الجلسة."
+              elif dd == 0:
+                  msg = f"⚠️ اليوم بتنتهي جلسة موقع غرفة الأخبار ({when}).\nإذا ما انجددت، الأخبار رح توقف على الموقع. رجاءً حدا من الشغل يجددها."
+          with open('session-msg.txt', 'w', encoding='utf-8') as f:
+              f.write(msg)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('send=' + ('true' if msg else 'false') + '\n')
+          print('message to send:', 'yes' if msg else 'no')
+          EOF
+      - name: Only once a day (09:00 Amman) unless run by hand
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%H)" = "06" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "go=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.calc.outputs.send == 'true' && steps.gate.outputs.go == 'true'
+        with:
+          node-version: 20
+      - name: Cache node modules
+        if: steps.calc.outputs.send == 'true' && steps.gate.outputs.go == 'true'
+        uses: actions/cache@v4
+        with:
+          path: whatsapp-report/node_modules
+          key: wa-node-${{ hashFiles('whatsapp-report/package.json') }}
+      - name: Install
+        if: steps.calc.outputs.send == 'true' && steps.gate.outputs.go == 'true'
+        run: '[ -d node_modules ] || npm install --no-audit --no-fund'
+      - name: Restore WhatsApp session
+        if: steps.calc.outputs.send == 'true' && steps.gate.outputs.go == 'true'
+        env:
+          SESSION_KEY: ${{ secrets.SESSION_KEY }}
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SESSION_KEY -in wa-session.enc | tar xz
+      - name: Send to the owner's private chat (not the group)
+        if: steps.calc.outputs.send == 'true' && steps.gate.outputs.go == 'true'
+        env:
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          GREENAPI_API_TOKEN: ${{ secrets.GREENAPI_API_TOKEN }}
+          SESSION_KEY: ${{ secrets.SESSION_KEY }}
+        run: |
+          export WHATSAPP_CHAT_ID="$(echo "$WHATSAPP_PHONE" | tr -cd '0-9')@c.us"
+          node -e "require('./src/send').sendToSelf({ text: require('fs').readFileSync('session-msg.txt', 'utf8') }).then(() => process.exit(0)).catch(e => { console.error(e.message); process.exit(1); })"
