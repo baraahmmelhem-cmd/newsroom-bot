@@ -1,0 +1,35 @@
+name: Session check
+# Owner 5 Dec 2026: read-only check of the newsroom login cookie. Prints only its shape and expiry date, never its value. Sends nothing.
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect cookie shape (value never printed)
+        env:
+          S: ${{ secrets.NEWSROOM_SESSION }}
+        run: |
+          python3 - <<'EOF'
+          import os, base64, json, re, datetime
+          from urllib.parse import unquote
+          s = unquote(os.environ.get('S', '').strip())
+          print('length', len(s), 'dots', s.count('.'), 'colons', s.count(':'), 'dashes', s.count('-'))
+          keep = ('exp', 'iat', 'nbf', 'expires', 'expiresAt', 'exp_at', 'expiry', 'ts', 'created')
+          for i, p in enumerate(re.split(r'[.:]', s)):
+              try:
+                  d = base64.urlsafe_b64decode(p + '=' * (-len(p) % 4))
+                  try:
+                      j = json.loads(d)
+                      if isinstance(j, dict):
+                          print('part', i, 'json keys', {k: (j[k] if k in keep else type(j[k]).__name__) for k in j})
+                      else:
+                          print('part', i, 'json', type(j).__name__)
+                  except Exception:
+                      print('part', i, 'binary bytes', len(d))
+              except Exception:
+                  print('part', i, 'not base64, len', len(p))
+          for m in re.findall(r'(?<!\d)1[7-9]\d{8}(?:\d{3})?(?!\d)', s):
+              t = int(m[:10])
+              print('unix-time-like value ->', datetime.datetime.utcfromtimestamp(t), 'UTC')
+          EOF
