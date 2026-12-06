@@ -191,7 +191,7 @@ function buildMessages(events, now) {
       g.list.push(e);
     }
     const body = days.length
-      ? days.map(g => '📌 *' + dateAr(g.d) + '*\n' + g.list.map(block).join('\n\n')).join('\n\n────────\n\n')
+      ? days.map(g => '📌 *' + dateAr(g.d) + '*\n\n' + g.list.map(block).join('\n\n   ┈┈┈┈┈┈┈┈\n\n')).join('\n\n━━━━━━━━━━━━\n\n')  // owner 6 Dec: clear lines between items
       : 'لا توجد بيانات أمريكية مؤثرة هذا الأسبوع.';
     msgs.push(
       '🗓️ *أجندة الأسبوع الاقتصادية الأمريكية*\n' +

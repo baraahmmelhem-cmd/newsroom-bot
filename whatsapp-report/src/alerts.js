@@ -348,6 +348,19 @@ fs.writeFileSync(OUT, JSON.stringify(picked, null, 2));
   setOutput(picked.length > 0);
 }
 
+// Owner 6 Dec: split the day in three with a divider message before the first story of each part (Amman time):
+// morning 07:00-12:00, afternoon 12:00-18:00, evening 18:00-07:00 (the hours after midnight belong to the evening before).
+function dayPart(ts) {
+  const a = new Date(ts + 3 * 3600 * 1000), h = a.getUTCHours();
+  const day = new Date(a.getTime() - (h < 7 ? 24 * 3600 * 1000 : 0));
+  const part = h >= 7 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening';
+  const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const NAME = { morning: '☀️ *أخبار الصباح*', afternoon: '🌤️ *أخبار بعد الظهر*', evening: '🌙 *أخبار المساء*' };
+  return { key: day.toISOString().slice(0, 10) + '-' + part,
+    text: '━━━━━━━━━━━━\n' + NAME[part] + '\n' + DAYS[day.getUTCDay()] + ' ' + day.getUTCDate() + ' ' + MONTHS[day.getUTCMonth()] + '\n━━━━━━━━━━━━' };
+}
+
 async function send() {
   const picked = JSON.parse(fs.readFileSync(OUT, 'utf8'));
   if (!picked.length) return;
@@ -358,6 +371,11 @@ async function send() {
   for (const it of picked) {
     const pp = priceProblem(it, market);
     if (pp) { console.log('[alerts] price moved before send, skipped:', it.title, '-', pp); continue; }
+    const part = dayPart(Date.now()), last = sent.length ? sent[sent.length - 1].ts : 0;
+    if (!last || dayPart(last).key !== part.key) {
+      try { await wa.sendToSelf({ text: part.text }); console.log('[alerts] day-part divider sent:', part.key); }
+      catch (e) { console.log('[alerts] divider failed:', e.message); }
+    }
     await wa.sendToSelf({ text: '*' + it.title + '*\n' + it.body });
     sent.push({ title: it.title, event: it.event || undefined, ts: Date.now() });
     saveState(sent);

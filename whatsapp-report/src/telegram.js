@@ -318,9 +318,10 @@ async function buildDaily() {
   }
   const clean = v => (v == null || /^(null|none|لا يوجد|-)$/i.test(String(v).trim())) ? null : String(v).trim();
 
-  const lines = ["الخبر في 3 أسطر", (/بيتكوين/.test(j.headline) ? "₿ " : "") + j.headline.trim(), "", "1) ماذا حدث؟", j.what.trim(), "", "2) لماذا يهم؟", "اقتصادياً: " + j.econ.trim()];
+  // Owner 6 Dec: bold title, headline and the three headings so the parts stand out one after the other on WhatsApp.
+  const lines = ["*الخبر في 3 أسطر*", "*" + (/بيتكوين/.test(j.headline) ? "₿ " : "") + j.headline.trim().replace(/\*/g, "") + "*", "", "*1) ماذا حدث؟*", j.what.trim(), "", "*2) لماذا يهم؟*", "اقتصادياً: " + j.econ.trim()];
   if (clean(j.politics)) lines.push("سياسياً: " + clean(j.politics));
-  lines.push("", "3) ماذا نراقب؟");
+  lines.push("", "*3) ماذا نراقب؟*");
   if (clean(j.dollar)) lines.push("💵 الدولار: " + clean(j.dollar));
   if (clean(j.bonds)) lines.push("📈 السندات: " + clean(j.bonds));
   lines.push("🗓 " + j.next_date.trim() + ": " + j.next_event.trim());
@@ -328,7 +329,7 @@ async function buildDaily() {
   const IDOT = { "عالي": "🔴", "متوسط": "🟡", "منخفض": "⚪" };
   if (/^(إيجابي|سلبي|محايد)$/.test(idir) && IDOT[istr]) {
     const ir = String(j.impact_reason || "").trim();
-    lines.push("", "📊 التأثير على السوق: " + idir + " " + IDOT[istr] + " " + istr + (ir ? " — " + ir : ""));
+    lines.push("", "*📊 التأثير على السوق: " + idir + " " + IDOT[istr] + " " + istr + "*" + (ir ? " — " + ir : ""));
   }
   lines.push("", DISCLAIMER);
   const draft = lines.join("\n");
