@@ -348,15 +348,15 @@ fs.writeFileSync(OUT, JSON.stringify(picked, null, 2));
   setOutput(picked.length > 0);
 }
 
-// Owner 6 Dec: split the day in three with a divider message before the first story of each part (Amman time):
-// morning 07:00-12:00, afternoon 12:00-18:00, evening 18:00-07:00 (the hours after midnight belong to the evening before).
+// Owner 7 Dec: split the day in four with a divider message before the first story of each part (Dubai time, UTC+4):
+// morning 06:00-12:00, noon 12:00-18:00, evening 18:00-24:00, night 00:00-06:00.
 function dayPart(ts) {
-  const a = new Date(ts + 3 * 3600 * 1000), h = a.getUTCHours();
-  const day = new Date(a.getTime() - (h < 7 ? 24 * 3600 * 1000 : 0));
-  const part = h >= 7 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening';
+  const a = new Date(ts + 4 * 3600 * 1000), h = a.getUTCHours();
+  const day = a;
+  const part = h >= 6 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'noon' : h >= 18 ? 'evening' : 'night';
   const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  const NAME = { morning: '☀️ *أخبار الصباح*', afternoon: '🌤️ *أخبار بعد الظهر*', evening: '🌙 *أخبار المساء*' };
+  const NAME = { morning: '🌅 *أخبار الصباح*', noon: '☀️ *أخبار الظهيرة*', evening: '🌆 *أخبار المساء*', night: '🌙 *أخبار الليل*' };
   return { key: day.toISOString().slice(0, 10) + '-' + part,
     text: '━━━━━━━━━━━━\n' + NAME[part] + '\n' + DAYS[day.getUTCDay()] + ' ' + day.getUTCDate() + ' ' + MONTHS[day.getUTCMonth()] + '\n━━━━━━━━━━━━' };
 }
@@ -376,7 +376,7 @@ async function send() {
       try { await wa.sendToSelf({ text: part.text }); console.log('[alerts] day-part divider sent:', part.key); }
       catch (e) { console.log('[alerts] divider failed:', e.message); }
     }
-    await wa.sendToSelf({ text: '*' + it.title + '*\n' + it.body });
+    await wa.sendToSelf({ text: '*' + it.title + '*\n' + it.body + '\n- - - - - - -' });
     sent.push({ title: it.title, event: it.event || undefined, ts: Date.now() });
     saveState(sent);
   }
