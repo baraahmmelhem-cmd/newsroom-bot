@@ -51,11 +51,53 @@ const NAMES = [
   [/new home sales/i, 'مبيعات المنازل الجديدة'],
   [/existing home sales/i, 'مبيعات المنازل القائمة'],
   [/crude oil inventories/i, 'مخزونات النفط الأمريكية'],
+  // Owner 7 Dec 2026: every event name fully in Arabic, never in English.
+  [/case-shiller/i, 'مؤشر S&P/Case-Shiller لأسعار المنازل'],
+  [/house price index|\bhpi\b/i, 'مؤشر أسعار المنازل'],
+  [/consumer credit/i, 'الائتمان الاستهلاكي'],
+  [/inflation expectations/i, 'توقعات التضخم لدى المستهلكين'],
+  [/chicago pmi/i, 'مؤشر شيكاغو لمديري المشتريات'],
+  [/\bpmi\b/i, 'مؤشرات مديري المشتريات S&P Global PMI'],
+  [/trade balance/i, 'الميزان التجاري'],
+  [/wholesale/i, 'مخزونات تجارة الجملة'],
+  [/budget/i, 'الميزانية الشهرية للحكومة الأمريكية'],
+  [/nfib|small business/i, 'ثقة الشركات الصغيرة'],
+  [/personal income/i, 'الدخل الشخصي'],
+  [/personal spending/i, 'الإنفاق الشخصي'],
+  [/import price/i, 'أسعار الواردات'],
+  [/export price/i, 'أسعار الصادرات'],
+  [/industrial production/i, 'الإنتاج الصناعي'],
+  [/capacity utilization/i, 'معدل استغلال الطاقة الإنتاجية'],
+  [/philly|philadelphia fed/i, 'مؤشر فيلادلفيا الصناعي'],
+  [/empire state|ny empire/i, 'مؤشر نيويورك الصناعي'],
+  [/pending home sales/i, 'مبيعات المنازل المعلقة'],
+  [/factory orders/i, 'طلبيات المصانع'],
+  [/employment cost/i, 'مؤشر تكلفة التوظيف'],
+  [/unit labor cost/i, 'تكلفة وحدة العمل'],
+  [/productivity/i, 'إنتاجية العمل'],
+  [/challenger/i, 'تسريحات الوظائف المعلنة'],
+  [/beige book/i, 'الكتاب البيج للفيدرالي'],
+  [/auction/i, 'مزاد سندات الخزانة الأمريكية'],
+  [/business inventories/i, 'مخزونات الشركات'],
+  [/current account/i, 'الحساب الجاري'],
+  [/natural gas/i, 'مخزونات الغاز الطبيعي'],
+  [/mortgage/i, 'طلبات الرهن العقاري'],
+  [/construction spending/i, 'الإنفاق على البناء'],
+  [/redbook/i, 'مبيعات التجزئة الأسبوعية'],
+  [/holiday|thanksgiving|christmas|independence day|new year/i, 'عطلة رسمية في الأسواق الأمريكية'],
+  [/speaks|speech|testifies|testimony/i, 'كلمة لأحد مسؤولي الفيدرالي'],
+  [/consumer confidence/i, 'ثقة المستهلك'],
+  [/consumer/i, 'بيانات المستهلك الأمريكي'],
 ];
+
+// Owner 7 Dec 2026: no English in the agenda. Unknown names are translated word by word.
+const AR_WORDS = { index: 'مؤشر', sales: 'مبيعات', price: 'أسعار', prices: 'أسعار', production: 'الإنتاج', orders: 'طلبيات', inventories: 'مخزونات', employment: 'التوظيف', jobs: 'الوظائف', housing: 'الإسكان', home: 'المنازل', homes: 'المنازل', manufacturing: 'التصنيع', services: 'الخدمات', confidence: 'الثقة', sentiment: 'الثقة', credit: 'الائتمان', spending: 'الإنفاق', income: 'الدخل', rate: 'معدل', claims: 'طلبات', balance: 'الميزان', trade: 'التجاري', growth: 'النمو', expectations: 'التوقعات', inflation: 'التضخم', survey: 'مسح', activity: 'النشاط', output: 'الناتج', imports: 'الواردات', exports: 'الصادرات', energy: 'الطاقة', oil: 'النفط', gas: 'الغاز', auto: 'السيارات', vehicle: 'المركبات', earnings: 'الأجور', wages: 'الأجور', money: 'النقود', supply: 'عرض', government: 'الحكومة', fed: 'الفيدرالي', bank: 'البنك', business: 'الأعمال', retail: 'التجزئة', labor: 'العمل', cost: 'تكلفة', costs: 'تكاليف', construction: 'البناء', permits: 'تصاريح', consumer: 'المستهلك', economic: 'الاقتصادي', report: 'تقرير', capital: 'رأس المال', flows: 'التدفقات', reserves: 'الاحتياطيات' };
 
 function arabicName(title) {
   for (const [re, name] of NAMES) if (re.test(title)) return name;
-  return 'حدث اقتصادي أمريكي: ' + title; // starts with Arabic so the line direction stays right
+  const words = String(title || '').replace(/united states|u\.s\.|\bus\b|\busd\b/gi, ' ').toLowerCase().match(/[a-z]+/g) || [];
+  const ar = [...new Set(words.map(w => AR_WORDS[w]).filter(Boolean))];
+  return ar.length ? 'بيان اقتصادي أمريكي: ' + ar.join(' ') : 'بيان اقتصادي أمريكي';
 }
 
 function amman(d) {

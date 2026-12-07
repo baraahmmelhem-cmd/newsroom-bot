@@ -205,7 +205,17 @@ async function greenSend({ imagePath, caption, text }) {
   throw new Error('GREEN-API send failed after 4 attempts');
 }
 
+// Owner 6 Dec 2026: every WhatsApp message gets a clear separator line before and after it.
+const SEP = '━'.repeat(15);
+function framed(t) {
+  const v = String(t || '').trim();
+  if (!v) return t;
+  if (v.startsWith(SEP) && v.endsWith(SEP)) return v;
+  return SEP + '\n' + v + '\n' + SEP;
+}
 async function sendToSelf({ imagePath, caption, text }) {
+  caption = framed(caption);
+  text = framed(text);
   if (greenOn()) return greenSend({ imagePath, caption, text });
   if (!hasSession() || !isRegistered()) throw new Error('No WhatsApp session yet. Run the workflow with mode=pair first.');
   const sock = await connectExisting();
