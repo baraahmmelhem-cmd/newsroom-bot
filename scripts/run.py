@@ -572,11 +572,15 @@ def main():
         print(f"Posted less than {MIN_GAP_MIN} min ago; skipping this run.")
         return
     # Every 2 hours, around the clock: the hourly trigger runs this, and it publishes once 2 hours have passed.
-    if minutes_since_last() < 110:
-        print("Published less than 2 hours ago; skipping.")
-        return
-    FRESH_HOURS, MUST = 3, True
-    print("Every-2-hours run: publishing the strongest new market story of the last 3h.", flush=True)
+    # Owner 9 Dec: a truly urgent story (Fed decision, surprise US data, major hack) does not wait for the
+    # 2-hour slot: inside the gap the run still looks, but publishes only if the story passes allow_urgent().
+    urgent_only = minutes_since_last() < 110
+    if urgent_only:
+        FRESH_HOURS, MUST = 2, False
+        print("Published less than 2 hours ago; checking for an urgent story only.", flush=True)
+    else:
+        FRESH_HOURS, MUST = 3, True
+        print("Every-2-hours run: publishing the strongest new market story of the last 3h.", flush=True)
     posted = load_state()
     on_site = site_titles()
     posted = posted + [t for t in on_site if t not in posted]
@@ -590,6 +594,9 @@ def main():
         return
     print(btc, flush=True)
     item = write_item(headlines, posted, btc)
+    if urgent_only and (item.get("skip") or not allow_urgent(item)):
+        print("No urgent story inside the 2-hour gap; waiting for the regular slot.")
+        return
     if item.get("skip"):
         print("Model skipped in a daily slot; asking once more.", flush=True)
         time.sleep(8)
@@ -622,6 +629,9 @@ def main():
         print("Skipped (wrong/old Bitcoin price):", item.get("title"), "-", bad)
         return
     dup = is_repeat(item.get("title", ""), posted)
+    if dup and urgent_only:
+        print("Urgent story is a repeat of:", dup, "- nothing published.")
+        return
     if dup:
         print("Repeat of:", dup, "- asking once more for a different story.", flush=True)
         item = write_item(headlines, posted + [item.get("title", "")], btc)
