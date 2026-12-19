@@ -511,14 +511,104 @@ async function buildWeekly() {
   return { draft: lines.join("\n"), notes: notes.join("\n") };
 }
 
+// ---------- DAILY (every day, after the 6:15 draft): لماذا تحرّك البيتكوين اليوم؟ ----------
+// Owner 19 Dec 2026: a daily paragraph on why bitcoin went up or down today, with its link to the dollar,
+// gold and US stocks, plus a new poster that also shows the gold price and how much it moved.
+async function yahooLast(sym) {   // last price and its change from the previous daily close (Yahoo Finance)
+  const j = await get("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?range=5d&interval=1d", true);
+  const r = j.chart.result[0];
+  const closes = (r.indicators.quote[0].close || []).map((c, i) => ({ c, t: r.timestamp[i] })).filter(x => x.c != null);
+  if (closes.length < 2) throw new Error("no closes for " + sym);
+  const last = Number(r.meta.regularMarketPrice) || closes[closes.length - 1].c;
+  const prev = closes[closes.length - 2].c;
+  return { price: last, change: (last - prev) / prev * 100, day: new Date(closes[closes.length - 1].t * 1000).toISOString().slice(0, 10) };
+}
+
+async function buildWhy() {
+  const [heads, prices, gold, dxy, spx] = await Promise.all([
+    headlines(26),
+    verifiedPrices(["BTC"]).catch(() => ({})),
+    yahooLast("GC=F").catch(e => (console.log("[why] gold failed", e.message), null)),
+    yahooLast("DX-Y.NYB").catch(e => (console.log("[why] dxy failed", e.message), null)),
+    yahooLast("^GSPC").catch(e => (console.log("[why] s&p failed", e.message), null))
+  ]);
+  const btc = prices.BTC;
+  if (!btc || btc.change == null) throw new Error("bitcoin price/change not verified from two sources");
+  if (heads.length < 5) throw new Error("too few headlines (" + heads.length + ")");
+  const dir = btc.change >= 0.5 ? "up" : btc.change <= -0.5 ? "down" : "flat";
+  const data = [
+    "Bitcoin now: " + money(btc.price) + " (24h " + pct(btc.change) + ") — " + btc.sources.join("+"),
+    gold && ("Gold (COMEX futures) last: " + money(gold.price) + " (" + pct(gold.change) + " vs previous close, session " + gold.day + ") — Yahoo Finance"),
+    dxy && ("Dollar index DXY last: " + fmt(dxy.price, 2) + " (" + pct(dxy.change, 2) + ", session " + dxy.day + ") — Yahoo Finance"),
+    spx && ("S&P 500 last: " + fmt(spx.price, 0) + " (" + pct(spx.change) + ", session " + spx.day + ") — Yahoo Finance")
+  ].filter(Boolean);
+  const list = heads.map((h, i) => (i + 1) + ". [" + h.source + "] " + h.title);
+  const prompt = [
+    "You are the market analyst of Mr_Amwal, an Arabic crypto channel. Today is " + isoDay(ammanNow()) + ".",
+    "TASK: explain WHY bitcoin " + (dir === "up" ? "ROSE" : dir === "down" ? "FELL" : "moved little") + " in the last 24 hours, using ONLY the HEADLINES and DATA below,",
+    "then explain in one line each how bitcoin related today to the dollar, to gold and to US stocks (moved together, opposite, or no clear link).",
+    STYLE,
+    "FIELDS (JSON):",
+    "- reasons: 2 or 3 short Arabic sentences (max 18 words each), each one concrete reason taken from the headlines (Fed, data, ETF flows, regulation, big sellers or buyers, risk mood). No reason that is not in the headlines.",
+    "- dollar: one short sentence on the dollar today and its link to bitcoin.",
+    "- gold: one short sentence on gold today and its link to bitcoin.",
+    "- stocks: one short sentence on US stocks today and their link to bitcoin.",
+    "- read: one sentence «قراءة Mr_Amwal» summing up the day, starting with a verb, using نراقب for what comes next.",
+    "- refs: numbers of the headlines you used.",
+    "Return JSON only: {\"reasons\":[\"...\"],\"dollar\":\"...\",\"gold\":\"...\",\"stocks\":\"...\",\"read\":\"...\",\"refs\":[1,2]}",
+    "", "DATA:", ...data, "", "HEADLINES:", ...list
+  ].join("\n");
+  const j = await askGemini(prompt);
+  const reasons = (Array.isArray(j.reasons) ? j.reasons : []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
+  if (!reasons.length) throw new Error("model gave no reasons");
+  const unv = unverifiedNumbers([...reasons, j.dollar, j.gold, j.stocks, j.read].filter(Boolean), data.join("\n") + "\n" + heads.map(h => h.title).join("\n"));
+  if (unv.length) console.log("[why] numbers not found in sources:", unv.join(", "));
+  const verb = dir === "up" ? "ارتفع" : dir === "down" ? "تراجع" : "استقر";
+  const title = "لماذا " + verb + " البيتكوين اليوم؟";
+  const lines = ["*" + title + "*", "₿ البيتكوين: " + money(btc.price) + " (" + pct(btc.change) + " خلال 24 ساعة)", "", "*الأسباب:*",
+    ...reasons.map((r, i) => (i + 1) + ") " + r), "", "*علاقته بالدولار والذهب والأسهم:*"];
+  if (dxy) lines.push("💵 الدولار DXY: " + fmt(dxy.price, 2) + " (" + pct(dxy.change, 2) + ")" + (j.dollar ? " — " + String(j.dollar).trim() : ""));
+  if (gold) lines.push("🥇 الذهب: " + money(gold.price) + " (" + pct(gold.change) + ")" + (j.gold ? " — " + String(j.gold).trim() : ""));
+  if (spx) lines.push("📈 الأسهم الأميركية S&P 500: " + fmt(spx.price, 0) + " (" + pct(spx.change) + ")" + (j.stocks ? " — " + String(j.stocks).trim() : ""));
+  if (j.read) lines.push("", "*قراءة Mr_Amwal:* " + String(j.read).trim());
+  lines.push("", DISCLAIMER);
+  const tile = (key, label, v, val, d) => v && { key, label, value: val, change: pct(v.change, d || 1), dir: v.change > 0 ? "up" : v.change < 0 ? "down" : "flat" };
+  const card = { kind: "why", title, date: dayAr(ammanNow()), dir,
+    tiles: [tile("btc", "البيتكوين", btc, money(btc.price)), tile("gold", "الذهب", gold, gold && money(gold.price)),
+      tile("usd", "مؤشر الدولار", dxy, dxy && fmt(dxy.price, 2), 2), tile("spx", "S&P 500", spx, spx && fmt(spx.price, 0))].filter(Boolean),
+    reasons, links: [dxy && j.dollar && { label: "الدولار", text: String(j.dollar).trim() }, gold && j.gold && { label: "الذهب", text: String(j.gold).trim() },
+      spx && j.stocks && { label: "الأسهم", text: String(j.stocks).trim() }].filter(Boolean) };
+  return { draft: lines.join("\n"), notes: unv.length ? "أرقام تحتاج تأكيداً: " + unv.join("، ") : "", card };
+}
+
 // ---------- main ----------
 (async () => {
   const mode = process.argv[2];
   const dry = process.argv.includes("--dry");
-  if (!["daily", "weekly"].includes(mode)) { console.error("usage: node src/telegram.js daily|weekly [--dry]"); process.exit(2); }
+  if (!["daily", "weekly", "why"].includes(mode)) { console.error("usage: node src/telegram.js daily|weekly|why [--dry]"); process.exit(2); }
   const state = loadState();
   const today = isoDay(ammanNow());
-  if (!dry && !process.argv.includes("--force") && state[mode] === today) { console.log("[telegram] " + mode + " draft already sent today"); process.exit(0); }
+  if (!dry && !process.argv.includes("--force") && state[mode] === today) { console.log("[telegram] " + mode + " draft already sent today"); await sendWhy(); process.exit(0); }
+  // Owner 19 Dec: every day (Saturday too) the "why did bitcoin move" analysis + poster follows the 6:15 draft.
+  async function sendWhy() {
+    if (state.why === today && !dry && !process.argv.includes("--force")) return;
+    try {
+      fs.mkdirSync(path.join(ROOT, "out"), { recursive: true });
+      const w = await buildWhy();
+      console.log("\n===== WHY =====\n" + w.draft + "\n" + w.notes + "\n");
+      let img = null;
+      try { img = await require("./telegram-card").renderCard(w.card, path.join(ROOT, "out", "telegram-why.png")); }
+      catch (e) { console.log("[why] poster failed, text only:", e.message); }
+      if (dry) return;
+      const wa = require("./send");
+      let ok = false;
+      if (img) { try { await wa.sendToSelf({ imagePath: img, caption: w.draft.length <= 950 ? w.draft : "" }); ok = true; } catch (e) { console.log("[why] image send failed:", e.message); } }
+      if (!ok || w.draft.length > 950) await wa.sendToSelf({ text: w.draft });
+      state.why = today; saveState(state);
+      console.log("[why] sent");
+    } catch (e) { console.log("[why] FAILED (the 6:15 draft is not affected):", e.message); }
+  }
+  if (mode === "why") { fs.mkdirSync(path.join(ROOT, "out"), { recursive: true }); await sendWhy(); return; }
   try {
     const { draft, notes, card } = mode === "daily" ? await buildDaily() : await buildWeekly();
     console.log("\n===== DRAFT =====\n" + draft + "\n\n===== NOTES =====\n" + notes + "\n");
@@ -545,6 +635,8 @@ async function buildWeekly() {
     console.log("[telegram] sent");
   } catch (e) {
     console.error("FAILED:", e.message);
+    await sendWhy();
     process.exit(1);
   }
+  await sendWhy();
 })();

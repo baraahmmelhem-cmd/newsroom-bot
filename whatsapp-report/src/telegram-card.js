@@ -52,16 +52,73 @@ function cardHtml(c) {
     "</body></html>";
 }
 
+// Owner 19 Dec 2026: daily poster "لماذا ارتفع/تراجع البيتكوين اليوم؟" — bitcoin, gold, the dollar and US stocks
+// side by side (price + change), the reasons, and how bitcoin related to each of them today.
+const ICON = { btc: "₿", gold: "Au", usd: "$", spx: "S&P" };
+function whyCardHtml(c) {
+  const arrow = d => d === "up" ? "▲" : d === "down" ? "▼" : "■";
+  const tiles = (c.tiles || []).map(t =>
+    "<div class=\"t " + t.key + "\"><div class=\"th\"><span class=\"ic\">" + ICON[t.key] + "</span><span class=\"tl\">" + esc(t.label) + "</span></div>" +
+    "<div class=\"tv\">" + esc(t.value) + "</div><div class=\"tc " + t.dir + "\"><span>" + arrow(t.dir) + "</span> <bdi>" + esc(t.change) + "</bdi></div></div>").join("");
+  const reasons = (c.reasons || []).map((r, i) => "<div class=\"r\"><span class=\"n\">" + (i + 1) + "</span><p>" + rich(r) + "</p></div>").join("");
+  const links = (c.links || []).map(l => "<div class=\"w\"><span class=\"tag\">" + esc(l.label) + "</span><span class=\"wt\">" + rich(l.text) + "</span></div>").join("");
+  const tone = c.dir === "up" ? "#2fd47a" : c.dir === "down" ? "#ff5a6a" : "#ffd23f";
+  return "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><style>" + [
+    ":root{--k:1;--bg:#080c14;--panel:#0f1622;--line:#1e2a3b;--ink:#f3f6fa;--mut:#8c9bb0;--acc:#2fc6ee;--tone:" + tone + "}",
+    "*{margin:0;padding:0;box-sizing:border-box}",
+    "html,body{width:1080px;height:1350px;overflow:hidden}",
+    "body{background:radial-gradient(900px 500px at 85% -10%,#10263a 0%,var(--bg) 60%);color:var(--ink);font-family:'Noto Kufi Arabic','Noto Sans Arabic','DejaVu Sans',sans-serif;display:flex;flex-direction:column;padding:46px 56px 34px}",
+    "b{font-weight:800;color:#fff}",
+    ".top{display:flex;justify-content:space-between;align-items:center}",
+    ".brand{direction:ltr;text-align:right;font-weight:800;font-size:34px;line-height:1.15}",
+    ".brand small{display:block;direction:rtl;font-size:20px;font-weight:600;color:var(--acc)}",
+    ".pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 22px;font-size:21px;font-weight:700;color:#c6d0dd}",
+    ".kick{color:var(--acc);font-weight:800;font-size:26px;margin-top:calc(22px*var(--k))}",
+    "h1{font-size:calc(58px*var(--k));line-height:1.2;font-weight:900;margin-top:2px}h1 em{font-style:normal;color:var(--tone)}",
+    ".tiles{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--k));margin-top:calc(20px*var(--k))}",
+    ".t{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:calc(22px*var(--k)) 26px}",
+    ".t.btc{border-color:#1f4a5e}.t.gold{border-color:#5a4a1c}",
+    ".th{display:flex;align-items:center;gap:12px}",
+    ".ic{flex:none;min-width:46px;height:46px;padding:0 8px;border-radius:14px;background:#0b2a3a;color:#35d0f5;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;direction:ltr}",
+    ".gold .ic{background:#3a2e0b;color:#f2c14e}",
+    ".tl{font-size:calc(25px*var(--k));font-weight:800;color:#c6d0dd}",
+    ".tv{direction:ltr;text-align:right;font-size:calc(50px*var(--k));font-weight:900;margin-top:6px;line-height:1.1}",
+    ".tc{direction:ltr;text-align:right;font-size:calc(26px*var(--k));font-weight:800;margin-top:4px}",
+    ".tc.up{color:#2fd47a}.tc.down{color:#ff5a6a}.tc.flat{color:var(--mut)}",
+    ".box{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:calc(20px*var(--k)) 28px;margin-top:calc(16px*var(--k))}",
+    ".h{color:var(--acc);font-weight:800;font-size:calc(28px*var(--k));margin-bottom:6px}",
+    ".r{display:flex;gap:14px;align-items:flex-start;margin-top:calc(8px*var(--k))}",
+    ".n{flex:none;width:36px;height:36px;margin-top:6px;border-radius:50%;background:#12324a;color:var(--acc);font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center}",
+    "p{font-size:calc(27px*var(--k));line-height:1.55;color:#e6ebf2}",
+    ".rel{background:linear-gradient(135deg,#31cdf0 0%,#16a5cf 100%);border:none;color:#06202c}.rel .h{color:#06202c}",
+    ".w{display:flex;align-items:center;gap:18px;margin-top:calc(10px*var(--k))}",
+    ".tag{flex:none;min-width:120px;text-align:center;background:#0b2a3a;color:#35d0f5;border-radius:14px;padding:7px 12px;font-weight:800;font-size:calc(23px*var(--k))}",
+    ".wt{font-size:calc(25px*var(--k));font-weight:700;line-height:1.45;color:#06202c}.wt b{color:#06202c}",
+    ".grow{flex:1}",
+    ".foot{display:flex;justify-content:space-between;align-items:center;gap:16px;color:var(--mut);font-size:17px;margin-top:16px}",
+    ".foot .site{direction:ltr;color:var(--acc);font-weight:800;font-size:19px;white-space:nowrap}"
+  ].join("\n") + "</style></head><body>" +
+    "<div class=\"top\"><div class=\"brand\">Mr_Amwal<small>غرفة الأخبار</small></div><span class=\"pill\">" + esc(c.date) + "</span></div>" +
+    "<div class=\"kick\">تحليل اليوم</div><h1>" + esc(c.title).replace(/(ارتفع|تراجع|استقر)/, "<em>$1</em>") + "</h1>" +
+    "<div class=\"tiles\">" + tiles + "</div>" +
+    "<div class=\"box\"><div class=\"h\">الأسباب</div>" + reasons + "</div>" +
+    (links ? "<div class=\"box rel\"><div class=\"h\">علاقته بالدولار والذهب والأسهم</div>" + links + "</div>" : "") +
+    "<div class=\"grow\"></div>" +
+    "<div class=\"foot\"><span>للمعلومات فقط — ليست نصيحة استثمارية</span><span class=\"site\">mr-amwal.com/newsroom</span></div>" +
+    "<script>(function(){var k=1;while(document.body.scrollHeight>1350&&k>0.6){k-=0.02;document.documentElement.style.setProperty(\"--k\",k);}})();</script>" +
+    "</body></html>";
+}
+
 async function renderCard(c, outPath) {
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
-    await page.setContent(cardHtml(c), { waitUntil: "load" });
+    await page.setContent(c && c.kind === "why" ? whyCardHtml(c) : cardHtml(c), { waitUntil: "load" });
     await page.waitForTimeout(400);
     await page.screenshot({ path: outPath });
   } finally { await browser.close(); }
   return outPath;
 }
 
-module.exports = { cardHtml, renderCard };
+module.exports = { cardHtml, whyCardHtml, renderCard };
