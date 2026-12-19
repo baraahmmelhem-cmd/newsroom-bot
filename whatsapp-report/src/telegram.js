@@ -565,13 +565,12 @@ async function buildWhy() {
   if (unv.length) console.log("[why] numbers not found in sources:", unv.join(", "));
   const verb = dir === "up" ? "ارتفع" : dir === "down" ? "تراجع" : "استقر";
   const title = "لماذا " + verb + " البيتكوين اليوم؟";
-  const lines = ["*" + title + "*", "₿ البيتكوين: " + money(btc.price) + " (" + pct(btc.change) + " خلال 24 ساعة)", "", "*الأسباب:*",
-    ...reasons.map((r, i) => (i + 1) + ") " + r), "", "*علاقته بالدولار والذهب والأسهم:*"];
-  if (dxy) lines.push("💵 الدولار DXY: " + fmt(dxy.price, 2) + " (" + pct(dxy.change, 2) + ")" + (j.dollar ? " — " + String(j.dollar).trim() : ""));
-  if (gold) lines.push("🥇 الذهب: " + money(gold.price) + " (" + pct(gold.change) + ")" + (j.gold ? " — " + String(j.gold).trim() : ""));
-  if (spx) lines.push("📈 الأسهم الأميركية S&P 500: " + fmt(spx.price, 0) + " (" + pct(spx.change) + ")" + (j.stocks ? " — " + String(j.stocks).trim() : ""));
-  if (j.read) lines.push("", "*قراءة Mr_Amwal:* " + String(j.read).trim());
-  lines.push("", DISCLAIMER);
+  // Owner 19 Dec (evening): the poster stays, the text under it is only 4 short lines.
+  const short = t => String(t || "").trim().split(/،|\.\s|\.$/)[0].trim();
+  const mk = [gold && "🥇 الذهب " + money(gold.price) + " (" + pct(gold.change) + ")", dxy && "💵 الدولار " + fmt(dxy.price, 2) + " (" + pct(dxy.change, 2) + ")",
+    spx && "📈 S&P 500 " + fmt(spx.price, 0) + " (" + pct(spx.change) + ")"].filter(Boolean).join(" · ");
+  const lines = ["*" + title + "* ₿ " + money(btc.price) + " (" + pct(btc.change) + ")", "*السبب:* " + reasons[0], mk,
+    "*قراءة Mr_Amwal:* " + (short(j.read) || short(reasons[1]) || DISCLAIMER)].filter(Boolean);
   const tile = (key, label, v, val, d) => v && { key, label, value: val, change: pct(v.change, d || 1), dir: v.change > 0 ? "up" : v.change < 0 ? "down" : "flat" };
   const card = { kind: "why", title, date: dayAr(ammanNow()), dir,
     tiles: [tile("btc", "البيتكوين", btc, money(btc.price)), tile("gold", "الذهب", gold, gold && money(gold.price)),
