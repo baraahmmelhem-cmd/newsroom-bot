@@ -1,28 +1,25 @@
 {
-  "checked": 1797735703,
+  "checked": 1797822085,
   "dead": [
     "Al Jazeera",
     "Al Jazeera Arabic",
     "Al Jazeera Economy",
-    "Asharq Business",
-    "Bitcoinist",
+    "Bitcoin Magazine",
     "CNBC Economy",
+    "CNBC Markets",
     "CoinDesk",
-    "Cointelegraph",
     "Cointelegraph Arabic",
+    "Google News AI",
     "Google News Big Tech",
-    "Google News Crypto",
-    "Google News Fed",
-    "NewsBTC",
-    "Reuters Bloomberg",
+    "Google News Trump",
     "Wu Blockchain"
   ],
   "feeds": {
     "Cointelegraph": {
-      "ok": false,
+      "ok": true,
       "items": 30,
-      "age_h": 28.9,
-      "why": "newest item 29h old"
+      "age_h": 1.5,
+      "why": ""
     },
     "CoinDesk": {
       "ok": false,
@@ -33,7 +30,7 @@
     "The Block": {
       "ok": true,
       "items": 20,
-      "age_h": 3.9,
+      "age_h": 5.2,
       "why": ""
     },
     "Decrypt": {
@@ -43,93 +40,93 @@
       "why": ""
     },
     "Bitcoin Magazine": {
-      "ok": true,
+      "ok": false,
       "items": 10,
-      "age_h": 8.5,
-      "why": ""
+      "age_h": 32.5,
+      "why": "newest item 33h old"
     },
     "CryptoSlate": {
       "ok": true,
       "items": 10,
-      "age_h": 6.5,
+      "age_h": 6.7,
       "why": ""
     },
     "Bitcoinist": {
-      "ok": false,
+      "ok": true,
       "items": 8,
-      "age_h": 35.7,
-      "why": "newest item 36h old"
+      "age_h": 12.8,
+      "why": ""
     },
     "NewsBTC": {
-      "ok": false,
+      "ok": true,
       "items": 10,
-      "age_h": 35.6,
-      "why": "newest item 36h old"
+      "age_h": 11.5,
+      "why": ""
     },
     "CryptoNews": {
       "ok": true,
       "items": 20,
-      "age_h": 3.6,
+      "age_h": 16.5,
       "why": ""
     },
     "The Defiant": {
       "ok": true,
       "items": 100,
-      "age_h": 1.1,
+      "age_h": 0.5,
       "why": ""
     },
     "CNBC Economy": {
       "ok": false,
       "items": 30,
-      "age_h": 47.1,
-      "why": "newest item 47h old"
+      "age_h": 71.1,
+      "why": "newest item 71h old"
     },
     "CNBC Markets": {
-      "ok": true,
+      "ok": false,
       "items": 30,
-      "age_h": 22.5,
-      "why": ""
+      "age_h": 46.5,
+      "why": "newest item 47h old"
     },
     "MarketWatch": {
       "ok": true,
       "items": 10,
-      "age_h": 4.0,
+      "age_h": 9.9,
       "why": ""
     },
     "CNBC Top News": {
       "ok": true,
       "items": 30,
-      "age_h": 8.7,
+      "age_h": 1.0,
       "why": ""
     },
     "CNBC Tech": {
       "ok": true,
       "items": 30,
-      "age_h": 8.7,
+      "age_h": 1.0,
       "why": ""
     },
     "Google News Crypto": {
-      "ok": false,
-      "items": 0,
-      "age_h": null,
-      "why": "HTTPError"
+      "ok": true,
+      "items": 84,
+      "age_h": 0.1,
+      "why": ""
     },
     "Google News Fed": {
+      "ok": true,
+      "items": 15,
+      "age_h": 0.1,
+      "why": ""
+    },
+    "Google News Trump": {
       "ok": false,
       "items": 0,
       "age_h": null,
       "why": "HTTPError"
-    },
-    "Google News Trump": {
-      "ok": true,
-      "items": 48,
-      "age_h": 0.2,
-      "why": ""
     },
     "Google News China": {
       "ok": true,
-      "items": 44,
-      "age_h": 0.1,
+      "items": 48,
+      "age_h": 0.2,
       "why": ""
     },
     "Google News Big Tech": {
@@ -140,27 +137,27 @@
     },
     "Google News Payments": {
       "ok": true,
-      "items": 36,
-      "age_h": 0.2,
+      "items": 27,
+      "age_h": 0.5,
       "why": ""
     },
     "Al Jazeera Arabic": {
       "ok": false,
       "items": 0,
       "age_h": null,
-      "why": "HTTPError"
+      "why": "no dated items"
     },
     "Al Jazeera Economy": {
       "ok": false,
       "items": 0,
       "age_h": null,
-      "why": "HTTPError"
+      "why": "no dated items"
     },
     "Google News AI": {
-      "ok": true,
-      "items": 48,
-      "age_h": 0.1,
-      "why": ""
+      "ok": false,
+      "items": 0,
+      "age_h": null,
+      "why": "HTTPError"
     },
     "Cointelegraph Arabic": {
       "ok": false,
@@ -175,16 +172,16 @@
       "why": "HTTPError"
     },
     "Asharq Business": {
-      "ok": false,
-      "items": 0,
-      "age_h": null,
-      "why": "HTTPError"
+      "ok": true,
+      "items": 5,
+      "age_h": 0.1,
+      "why": ""
     },
     "Reuters Bloomberg": {
-      "ok": false,
-      "items": 0,
-      "age_h": null,
-      "why": "HTTPError"
+      "ok": true,
+      "items": 69,
+      "age_h": 0.2,
+      "why": ""
     },
     "Al Jazeera": {
       "ok": false,
