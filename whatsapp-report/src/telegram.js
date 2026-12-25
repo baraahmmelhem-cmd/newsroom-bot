@@ -535,7 +535,7 @@ async function buildWhy() {
   const btc = prices.BTC;
   if (!btc || btc.change == null) throw new Error("bitcoin price/change not verified from two sources");
   if (heads.length < 5) throw new Error("too few headlines (" + heads.length + ")");
-  const dir = btc.change >= 0.5 ? "up" : btc.change <= -0.5 ? "down" : "flat";
+  const dir = btc.change >= 1.5 ? "up" : btc.change <= -1.5 ? "down" : "flat";   // owner 25 Dec: small moves are not called a rise or a fall
   const data = [
     "Bitcoin now: " + money(btc.price) + " (24h " + pct(btc.change) + ") — " + btc.sources.join("+"),
     gold && ("Gold (COMEX futures) last: " + money(gold.price) + " (" + pct(gold.change) + " vs previous close, session " + gold.day + ") — Yahoo Finance"),
@@ -546,37 +546,45 @@ async function buildWhy() {
   const prompt = [
     "You are the market analyst of Mr_Amwal, an Arabic crypto channel. Today is " + isoDay(ammanNow()) + ".",
     "TASK: explain WHY bitcoin " + (dir === "up" ? "ROSE" : dir === "down" ? "FELL" : "moved little") + " in the last 24 hours, using ONLY the HEADLINES and DATA below,",
-    "then explain in one line each how bitcoin related today to the dollar, to gold and to US stocks (moved together, opposite, or no clear link).",
     STYLE,
     "FIELDS (JSON):",
-    "- reasons: 2 or 3 short Arabic sentences (max 18 words each), each one concrete reason taken from the headlines (Fed, data, ETF flows, regulation, big sellers or buyers, risk mood). No reason that is not in the headlines.",
-    "- dollar: one short sentence on the dollar today and its link to bitcoin.",
-    "- gold: one short sentence on gold today and its link to bitcoin.",
-    "- stocks: one short sentence on US stocks today and their link to bitcoin.",
-    "- read: one sentence «قراءة Mr_Amwal» summing up the day, starting with a verb, using نراقب for what comes next.",
-    "- refs: numbers of the headlines you used.",
-    "Return JSON only: {\"reasons\":[\"...\"],\"dollar\":\"...\",\"gold\":\"...\",\"stocks\":\"...\",\"read\":\"...\",\"refs\":[1,2]}",
+    "- headline: what bitcoin did today in one simple Arabic line (max 10 words), the main fact, e.g. «البيتكوين لمس 50,000$ لأول مرة منذ أسبوعين». Only facts from DATA/HEADLINES.",
+    "- reasons: at most 3 items {\"emoji\",\"text\",\"effect\"}. text: one very simple Arabic sentence (max 12 words) a beginner understands,",
+    "  e.g. «صناديق البيتكوين اشترت بـ 282 مليون$» or «منصة كوينبيس تعرضت لاختراق». effect: إيجابي or سلبي for bitcoin.",
+    "  emoji: one meaningful symbol (🏦 funds, 🏛️ Fed/government, 📊 data, 🔐 hack/security, 💥 liquidations, 🏢 company, 🛢️ oil, 💵 dollar).",
+    "  Each one must name a real CAUSE found in the headlines:",
+    "  Fed or interest rates, US data (inflation, jobs), ETF inflows/outflows with the number, liquidations with the number, regulation or government,",
+    "  a big company or whale buying/selling, the dollar, oil or risk mood with a named reason.",
+    "  FORBIDDEN as a reason: describing the price itself (touched, crossed, tested a level, fell back, volatility, holiday trading, thin liquidity).",
+    "  If the headlines give no real cause, return reasons: [].",
+    "Return JSON only: {\"headline\":\"...\",\"reasons\":[{\"emoji\":\"🏦\",\"text\":\"...\",\"effect\":\"إيجابي\"}],\"refs\":[1,2]}",
     "", "DATA:", ...data, "", "HEADLINES:", ...list
   ].join("\n");
   const j = await askGemini(prompt);
-  const reasons = (Array.isArray(j.reasons) ? j.reasons : []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
-  if (!reasons.length) throw new Error("model gave no reasons");
-  const unv = unverifiedNumbers([...reasons, j.dollar, j.gold, j.stocks, j.read].filter(Boolean), data.join("\n") + "\n" + heads.map(h => h.title).join("\n"));
+  // Owner 25 Dec: a "reason" that only repeats the price move (touched 50,000$, fell back in minutes) is not a reason — drop it.
+  const CAUSE = /اختراق|هجوم|صناديق|ETF|الفيدرالي|الفائدة|التضخم|الوظائف|بيانات|تصفي|تدفق|الدولار|النفط|تنظيم|قانون|الكونغرس|البيت الأبيض|ترامب|SEC|هيئة|شراء|بيع|شركة|حيتان|مؤسس|خزينة|ضريب|حكوم|عقوبات|رسوم/;
+  const CIRCULAR = /لامس|تجاوز|اختبر|اختبار|حاجز|عاد إلى|ارتد|تقلبات|سيولة العطل|تداولات (ديسمبر|العطلة|هادئة)/;
+  // Owner 25 Dec (her example): each cause on its own line, a symbol, one simple sentence, and whether it is good or bad news.
+  const items = (Array.isArray(j.reasons) ? j.reasons : []).map(r => typeof r === "string" ? { text: r } : r || {})
+    .map(r => ({ emoji: String(r.emoji || "•").trim().slice(0, 4), text: String(r.text || "").trim().replace(/[.。]+$/, ""), effect: /سلب/.test(r.effect) ? "سلبي" : /إيجاب|ايجاب/.test(r.effect) ? "إيجابي" : "" }))
+    .filter(r => r.text && CAUSE.test(r.text) && !(CIRCULAR.test(r.text) && !/صناديق|ETF|الفيدرالي|تصفي|تدفق/.test(r.text))).slice(0, 3);
+  const reasons = items.map((r, i) => (i + 1) + ") " + r.emoji + " " + r.text + "." + (r.effect ? " خبر " + r.effect + "." : ""));
+  if (!reasons.length) throw new Error("no real cause in today's headlines — nothing sent rather than a weak reason");
+  const unv = unverifiedNumbers(reasons, data.join("\n") + "\n" + heads.map(h => h.title).join("\n"));
   if (unv.length) console.log("[why] numbers not found in sources:", unv.join(", "));
   const verb = dir === "up" ? "ارتفع" : dir === "down" ? "تراجع" : "استقر";
   const title = "لماذا " + verb + " البيتكوين اليوم؟";
-  // Owner 19 Dec (evening): the poster stays, the text under it is only 4 short lines.
-  const short = t => String(t || "").trim().split(/،|\.\s|\.$/)[0].trim();
-  const mk = [gold && "🥇 الذهب " + money(gold.price) + " (" + pct(gold.change) + ")", dxy && "💵 الدولار " + fmt(dxy.price, 2) + " (" + pct(dxy.change, 2) + ")",
-    spx && "📈 S&P 500 " + fmt(spx.price, 0) + " (" + pct(spx.change) + ")"].filter(Boolean).join(" · ");
-  const lines = ["*" + title + "* ₿ " + money(btc.price) + " (" + pct(btc.change) + ")", "*السبب:* " + reasons[0], mk,
-    "*قراءة Mr_Amwal:* " + (short(j.read) || short(reasons[1]) || DISCLAIMER)].filter(Boolean);
+  // Owner 25 Dec: line by line, no talk — title, price, then one real cause per line. Gold/dollar/stocks stay in the picture only.
+  // Owner 25 Dec: what bitcoin did (headline) → the causes 1 2 3 → "if you had 500$, what would you do?"
+  let head = String(j.headline || "").trim().replace(/[.。]+$/, "");
+  if (!head || unverifiedNumbers([head], data.join("\n") + "\n" + heads.map(h => h.title).join("\n")).length) head = title.replace(/؟$/, "؟");
+  const ASK = "🤔 لو معك 500$، ماذا تفعل؟";
+  const lines = ["*" + (dir === "down" ? "📉 " : dir === "up" ? "📈 " : "") + head + "*", "₿ " + money(btc.price) + " (" + pct(btc.change) + ")", "", "*السبب:*", ...reasons, "", "*" + ASK + "*"];
   const tile = (key, label, v, val, d) => v && { key, label, value: val, change: pct(v.change, d || 1), dir: v.change > 0 ? "up" : v.change < 0 ? "down" : "flat" };
-  const card = { kind: "why", title, date: dayAr(ammanNow()), dir,
+  const card = { kind: "why", title: head, ask: ASK.replace(/^🤔 /, ""), date: dayAr(ammanNow()), dir,
     tiles: [tile("btc", "البيتكوين", btc, money(btc.price)), tile("gold", "الذهب", gold, gold && money(gold.price)),
       tile("usd", "مؤشر الدولار", dxy, dxy && fmt(dxy.price, 2), 2), tile("spx", "S&P 500", spx, spx && fmt(spx.price, 0))].filter(Boolean),
-    reasons, links: [dxy && j.dollar && { label: "الدولار", text: String(j.dollar).trim() }, gold && j.gold && { label: "الذهب", text: String(j.gold).trim() },
-      spx && j.stocks && { label: "الأسهم", text: String(j.stocks).trim() }].filter(Boolean) };
+    reasons, links: [] };
   return { draft: lines.join("\n"), notes: unv.length ? "أرقام تحتاج تأكيداً: " + unv.join("، ") : "", card };
 }
 
