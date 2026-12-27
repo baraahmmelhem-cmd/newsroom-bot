@@ -21,18 +21,18 @@ function cardHtml(c) {
     ".pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 20px;font-size:20px;font-weight:700;color:#c6d0dd;white-space:nowrap}",
     ".pill i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff4d5e;margin-inline-end:8px}",
     ".kick{color:var(--acc);font-weight:800;font-size:26px;margin-top:26px}",
-    "h1{font-size:calc(62px*var(--k));line-height:1.22;font-weight:900;margin-top:4px}",
-    ".box{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:calc(26px*var(--k)) 32px;margin-top:calc(22px*var(--k))}",
-    ".h{display:flex;align-items:center;gap:14px;color:var(--acc);font-weight:800;font-size:calc(30px*var(--k));margin-bottom:8px}",
+    "h1{font-size:calc(68px*var(--k));line-height:1.22;font-weight:900;margin-top:4px;margin-bottom:calc(14px*var(--k))}",
+    ".box{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:calc(34px*var(--k)) 36px;margin-top:calc(28px*var(--k))}",
+    ".h{display:flex;align-items:center;gap:14px;color:var(--acc);font-weight:800;font-size:calc(36px*var(--k));margin-bottom:12px}",
     ".n{width:38px;height:38px;border-radius:50%;background:#12324a;color:var(--acc);font-size:20px;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}",
-    "p{font-size:calc(28px*var(--k));line-height:1.6;color:#e6ebf2}",
+    "p{font-size:calc(38px*var(--k));line-height:1.55;color:#e6ebf2}",
     "p .lab{color:var(--acc);font-weight:800}",
     ".sep{border-top:1px dashed var(--line);margin:calc(14px*var(--k)) 0}",
     ".watch{background:linear-gradient(135deg,#31cdf0 0%,#16a5cf 100%);border:none;color:#06202c}",
     ".watch .h{color:#06202c}.watch .n{background:rgba(6,32,44,.16);color:#06202c}",
     ".w{display:flex;align-items:center;gap:20px;margin-top:calc(12px*var(--k))}",
-    ".tag{flex:none;min-width:190px;text-align:center;background:#0b2a3a;color:#35d0f5;border-radius:14px;padding:8px 14px;font-weight:800;font-size:calc(25px*var(--k))}",
-    ".wt{font-size:calc(26px*var(--k));font-weight:700;line-height:1.45;color:#06202c}.wt b{color:#06202c}",
+    ".tag{flex:none;min-width:190px;text-align:center;background:#0b2a3a;color:#35d0f5;border-radius:14px;padding:10px 16px;font-weight:800;font-size:calc(32px*var(--k))}",
+    ".wt{font-size:calc(36px*var(--k));font-weight:800;line-height:1.45;color:#06202c}.wt b{color:#06202c}",
     ".grow{flex:1}",
     ".foot{display:flex;justify-content:space-between;align-items:center;gap:16px;color:var(--mut);font-size:17px;margin-top:20px}",
     ".foot .src{max-width:430px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}",
@@ -43,7 +43,7 @@ function cardHtml(c) {
     "<span class=\"pill\">" + esc(c.date) + "</span></div></div>" +
     "<div class=\"kick\">الخبر في 3 أسطر</div><h1>" + esc(c.headline) + "</h1>" +
     "<div class=\"box\"><div class=\"h\"><span class=\"n\">1</span>ماذا حدث؟</div><p>" + rich(c.what) + "</p></div>" +
-    "<div class=\"box\"><div class=\"h\"><span class=\"n\">2</span>لماذا يهم؟</div><p><span class=\"lab\">اقتصادياً:</span> " + rich(c.econ) + "</p>" +
+    "<div class=\"box\"><div class=\"h\"><span class=\"n\">2</span>لماذا يهم؟</div><p>" + rich(c.econ) + "</p>" +
     (c.politics ? "<div class=\"sep\"></div><p><span class=\"lab\">سياسياً:</span> " + rich(c.politics) + "</p>" : "") + "</div>" +
     "<div class=\"box watch\"><div class=\"h\"><span class=\"n\">3</span>ماذا نراقب؟</div>" + watch + "</div>" +
     "<div class=\"grow\"></div>" +
